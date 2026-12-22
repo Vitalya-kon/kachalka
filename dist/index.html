@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подвальная качалка</title>
+  <script type="module" crossorigin src="./assets/index-D0cewp4I.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DeDi4kFS.css">
+</head>
+<body>
+  <main>
+    <h1>Подвальная качалка</h1>
+    <div id="basement" class="basement">
+      <div class="fullscreen-controls">
+        <button id="fullscreen-toggle" type="button" aria-controls="basement" hidden>На весь экран</button>
+        <p id="fullscreen-message" role="status"></p>
+      </div>
+      <section id="bench-status" class="bench-status training-panel" aria-label="Жим лёжа" hidden>
+        <div class="training-progress" hidden></div>
+        <p class="training-hint" role="status"></p>
+        <div class="training-timing" aria-hidden="true" hidden>
+          <div class="training-target"></div>
+          <div class="training-marker"></div>
+        </div>
+      </section>
+      <section id="curl-panel" class="bench-status training-panel" aria-label="Подъём гантелей" hidden>
+        <div class="training-progress"></div>
+        <p class="training-hint" role="status"></p>
+        <div class="training-timing" aria-hidden="true" hidden>
+          <div class="training-target"></div>
+          <div class="training-marker"></div>
+        </div>
+      </section>
+      <section id="squat-panel" class="bench-status training-panel" aria-label="Приседания со штангой" hidden>
+        <div class="training-progress"></div>
+        <p class="training-hint" role="status"></p>
+        <div class="training-timing" aria-hidden="true" hidden>
+          <div class="training-target"></div>
+          <div class="training-marker"></div>
+        </div>
+      </section>
+      <span id="fps-meter" class="fps-meter">— FPS</span>
+    </div>
+    <p id="controls" class="controls" hidden>
+      <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> — ходьба.
+      Удерживай левую кнопку мыши и двигай её для обзора.
+      Щелчок по сцене захватывает курсор, если браузер это разрешает.
+      <kbd>Esc</kbd> освобождает курсор.
+    </p>
+    <p id="scene-error" class="scene-error" role="status" hidden></p>
+  </main>
+</body>
+</html>
