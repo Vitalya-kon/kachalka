@@ -29,6 +29,7 @@ export function createPlayer(onModelLoaded: () => void) {
   body.add(placeholder);
   let character: CharacterModel | undefined;
   const muscleLevels = { biceps: 1, chest: 1, legs: 1, back: 1 };
+  let enduranceLevel = 1;
 
   const shirt = new MeshStandardMaterial({ color: '#bd783b' });
   const pants = new MeshStandardMaterial({ color: '#333b43' });
@@ -149,19 +150,27 @@ export function createPlayer(onModelLoaded: () => void) {
     }
   }
 
+  function updateShape() {
+    if (character) {
+      character.setMuscleLevels(muscleLevels, enduranceLevel);
+      return;
+    }
+    const thighs = 0.78 + Math.min((muscleLevels.legs - 1) * 0.17, 0.68);
+    const back = Math.min((muscleLevels.back - 1) * 0.08, 0.32);
+    torso.scale.set(0.72 + (enduranceLevel - 1) * 0.1 + back, 1, 0.51 + back);
+    for (const { thigh } of limbs) thigh.scale.set(thighs, 1, thighs);
+  }
+
   function setMuscleLevel(muscle: Muscle, level: number) {
     if (muscleLevels[muscle] === level) return;
     muscleLevels[muscle] = level;
-    character?.setMuscleLevels(muscleLevels);
-    if (muscle === 'legs' && !character) {
-      const width = 1 + Math.min((level - 1) * 0.17, 0.68);
-      for (const { thigh } of limbs) thigh.scale.set(width, 1, width);
-    }
-    if (muscle === 'back' && !character) {
-      const growth = Math.min((level - 1) * 0.08, 0.32);
-      torso.scale.set(1 + growth, 1, 0.63 + growth);
-      torso.position.z = growth * 0.12;
-    }
+    updateShape();
+  }
+
+  function setEnduranceLevel(level: number) {
+    if (enduranceLevel === level) return;
+    enduranceLevel = level;
+    updateShape();
   }
 
   function poseCurl(lift: number, grips: readonly Vector3[]) {
@@ -201,11 +210,12 @@ export function createPlayer(onModelLoaded: () => void) {
   }
 
   pose(0);
+  updateShape();
   void import('./character-model')
     .then(({ loadCharacter }) => loadCharacter(body, HIP_HEIGHT))
     .then(loaded => {
       character = loaded;
-      character.setMuscleLevels(muscleLevels);
+      updateShape();
       placeholder.removeFromParent();
       onModelLoaded();
     })
@@ -225,5 +235,5 @@ export function createPlayer(onModelLoaded: () => void) {
     }
   }
 
-  return { model, pose, poseBench, poseCurl, poseSquat, posePullUp, setMuscleLevel };
+  return { model, pose, poseBench, poseCurl, poseSquat, posePullUp, setMuscleLevel, setEnduranceLevel };
 }

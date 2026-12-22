@@ -139,12 +139,13 @@ export function createBenchPress(hud: HTMLElement, invalidateShadows: () => void
 
   const heightPosition = new Vector3();
 
-  function update(seconds: number, player: Player) {
+  function update(seconds: number, player: Player, canTrain = true) {
     if (elapsed === null) {
       finishMessageTime = Math.max(0, finishMessageTime - seconds);
       if (finishMessageTime > 0) return;
       const nearby = nearBench(player.model.position);
-      timing.message(nearby ? 'E — начать жим' : 'Подойди к тренажёру и нажми E', nearby);
+      if (nearby) timing.message(canTrain ? 'E — начать жим' : 'Отдохни перед следующим подходом');
+      else timing.message('Подойди к тренажёру и нажми E', false);
       return;
     }
 
@@ -203,7 +204,7 @@ export function createBenchPress(hud: HTMLElement, invalidateShadows: () => void
   }
 
   return {
-    model, bounds, start, update, frameCamera, score: timing.score, level: timing.level,
+    model, bounds, start, update, frameCamera, score: timing.score, level: timing.level, stats: timing.stats,
     get active() { return elapsed !== null; },
   };
 }

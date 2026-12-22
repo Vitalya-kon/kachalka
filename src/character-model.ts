@@ -98,7 +98,9 @@ export async function loadCharacter(body: Group, hipHeight: number) {
     ankle.y -= thigh.length + shin.length;
     return ankle;
   });
-  const muscleMeshes: Array<{ mesh: SkinnedMesh; base: Float32Array; offsets: Record<Muscle, Float32Array> }> = [];
+  const muscleMeshes: Array<{
+    mesh: SkinnedMesh; base: Float32Array; offsets: Record<Muscle | 'frame', Float32Array>;
+  }> = [];
   scene.traverse(node => {
     if (!(node instanceof SkinnedMesh)) return;
     const segments = node.skeleton.bones.flatMap((bone, index) => {
@@ -114,7 +116,7 @@ export async function loadCharacter(body: Group, hipHeight: number) {
     const base = Float32Array.from(position.array);
     const offsets = {
       biceps: new Float32Array(base.length), chest: new Float32Array(base.length),
-      legs: new Float32Array(base.length), back: new Float32Array(base.length),
+      legs: new Float32Array(base.length), back: new Float32Array(base.length), frame: new Float32Array(base.length),
     };
     const vertex = new Vector3();
     const local = new Vector3();
@@ -124,12 +126,16 @@ export async function loadCharacter(body: Group, hipHeight: number) {
       vertex.fromBufferAttribute(position, i);
       let chestWeight = 0;
       let backWeight = 0;
+      let torsoWeight = 0;
       for (let influence = 0; influence < 4; influence++) {
         const weight = weights.getComponent(i, influence);
         if (weight <= 0) continue;
         const index = indices.getComponent(i, influence);
         if (chestBones.has(node.skeleton.bones[index])) chestWeight += weight;
         if (backBones.has(node.skeleton.bones[index])) backWeight += weight;
+        if (chestBones.has(node.skeleton.bones[index]) || backBones.has(node.skeleton.bones[index])) {
+          torsoWeight += weight;
+        }
         const segment = segments.find(candidate => candidate.index === index);
         if (!segment) continue;
         local.copy(vertex).applyMatrix4(segment.toBone);
@@ -167,22 +173,31 @@ export async function loadCharacter(body: Group, hipHeight: number) {
       offsets.back[i * 3] = local.x;
       offsets.back[i * 3 + 1] = local.y;
       offsets.back[i * 3 + 2] = local.z;
+
+      local.copy(vertex).applyMatrix4(node.bindMatrix);
+      local.x += (local.x - chestCenter.x) * torsoWeight;
+      local.applyMatrix4(fromBind).sub(vertex);
+      offsets.frame[i * 3] = local.x;
+      offsets.frame[i * 3 + 1] = local.y;
+      offsets.frame[i * 3 + 2] = local.z;
     }
 
     node.geometry = geometry;
     muscleMeshes.push({ mesh: node, base, offsets });
   });
 
-  function setMuscleLevels(levels: Record<Muscle, number>) {
-    const bicepsGrowth = Math.min((levels.biceps - 1) * 0.11, 0.55);
-    const chestGrowth = Math.min((levels.chest - 1) * 0.24, 0.96);
-    const legGrowth = Math.min((levels.legs - 1) * 0.17, 0.68);
-    const backGrowth = Math.min((levels.back - 1) * 0.25, 1);
+  function setMuscleLevels(levels: Record<Muscle, number>, enduranceLevel: number) {
+    const bicepsGrowth = Math.min((levels.biceps - 1) * 0.18 - 0.26, 0.55);
+    const chestGrowth = Math.min((levels.chest - 1) * 0.30 - 0.24, 0.96);
+    const legGrowth = Math.min((levels.legs - 1) * 0.22 - 0.22, 0.68);
+    const backGrowth = Math.min((levels.back - 1) * 0.32 - 0.24, 1);
+    const frameGrowth = -0.28 + (enduranceLevel - 1) * 0.10;
     for (const { mesh, base, offsets } of muscleMeshes) {
       const position = mesh.geometry.getAttribute('position');
       for (let i = 0; i < base.length; i++) {
         position.array[i] = base[i] + offsets.biceps[i] * bicepsGrowth
-          + offsets.chest[i] * chestGrowth + offsets.legs[i] * legGrowth + offsets.back[i] * backGrowth;
+          + offsets.chest[i] * chestGrowth + offsets.legs[i] * legGrowth + offsets.back[i] * backGrowth
+          + offsets.frame[i] * frameGrowth;
       }
       position.needsUpdate = true;
     }

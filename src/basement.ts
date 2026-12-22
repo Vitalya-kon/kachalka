@@ -20,6 +20,7 @@ import { createBenchPress } from './bench-press';
 import { createDumbbellCurl } from './dumbbell-curl';
 import { createBarbellSquat } from './barbell-squat';
 import { createPullUps } from './pull-ups';
+import { createEndurance } from './endurance';
 
 function createRoom() {
   const room = new Group();
@@ -157,7 +158,42 @@ export function mountBasement(
   const pullUps = createPullUps(pullUpPanel, interior.min.x + 0.035, invalidateShadows);
   const stations = [squats, curls, pullUps, bench];
   const activeStation = () => stations.find(station => station.active);
+  const statsPanel = container.querySelector<HTMLElement>('#rpg-stats')!;
+  const endurance = createEndurance(statsPanel);
+  const muscleStats = [
+    { name: 'biceps', station: curls }, { name: 'chest', station: bench },
+    { name: 'legs', station: squats }, { name: 'back', station: pullUps },
+  ].map(({ name, station }) => {
+    const bar = statsPanel.querySelector<HTMLProgressElement>(`#rpg-${name}`)!;
+    const text = bar.parentElement!.querySelector('span')!;
+    return { station, bar, text };
+  });
+
+  function drawMuscles() {
+    for (const { station, bar, text } of muscleStats) {
+      const { level, progress, goal } = station.stats();
+      text.textContent = `Ур. ${level}`;
+      bar.max = goal;
+      bar.value = progress;
+    }
+  }
+  drawMuscles();
+  statsPanel.hidden = false;
+  const workoutAudio = new Audio(`${import.meta.env.BASE_URL}audio/workout.m4a`);
+  workoutAudio.preload = 'auto';
+  workoutAudio.volume = 0.65;
+
+  function playWorkoutAudio() {
+    void workoutAudio.play().catch(() => {});
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) workoutAudio.pause();
+    else if (activeStation()) playWorkoutAudio();
+  });
+
   const player = createThirdPerson(canvas, camera, interior, [squats.bounds, curls.bounds, bench.bounds], invalidateShadows);
+  player.setEnduranceLevel(endurance.level());
   player.setMuscleLevel('biceps', curls.level());
   player.setMuscleLevel('chest', bench.level());
   player.setMuscleLevel('legs', squats.level());
@@ -171,7 +207,11 @@ export function mountBasement(
       event.preventDefault();
       if (!event.repeat) training.score();
     } else if (event.code === 'KeyE' && !event.repeat && !training) {
-      stations.some(station => station.start(player));
+      endurance.update(Date.now());
+      if (endurance.available && stations.some(station => station.start(player))) {
+        endurance.start();
+        playWorkoutAudio();
+      }
     }
   });
 
@@ -211,11 +251,19 @@ export function mountBasement(
     const training = activeStation();
     if (training) {
       training.update(seconds, player);
+      if (!training.active) {
+        endurance.complete();
+        player.setEnduranceLevel(endurance.level());
+        drawMuscles();
+        workoutAudio.pause();
+        workoutAudio.currentTime = 0;
+      }
       invalidateShadows();
     }
     player.update(seconds, !training);
     if (!training) {
-      for (const station of stations) station.update(seconds, player);
+      endurance.update(Date.now());
+      for (const station of stations) station.update(seconds, player, endurance.available);
     }
     const displayed = training ?? [squats, curls, pullUps].find(station => station.visible) ?? bench;
     squatPanel.hidden = displayed !== squats;

@@ -28,6 +28,7 @@ export function createTimedTraining(panel: HTMLElement, { muscle, storageKey, re
   let lastHit = false;
   let successes = 0;
   const level = () => 1 + Math.floor(points / reps);
+  const stats = () => ({ level: level(), progress: points % reps, goal: reps });
 
   function showProgress() {
     progress.textContent = `${muscle} · ур. ${level()} · ${points % reps}/${reps} опыта`;
@@ -67,7 +68,8 @@ export function createTimedTraining(panel: HTMLElement, { muscle, storageKey, re
   }
 
   function complete() {
-    points = Math.min(points + successes, Number.MAX_SAFE_INTEGER);
+    const earned = 1 + successes;
+    points = Math.min(points + earned, Number.MAX_SAFE_INTEGER);
     let persisted = true;
     try {
       localStorage.setItem(storageKey, String(points));
@@ -75,10 +77,10 @@ export function createTimedTraining(panel: HTMLElement, { muscle, storageKey, re
       persisted = false;
     }
     showProgress();
-    message(`Точных повторений: ${successes}/${reps} · +${successes} опыта${persisted ? '' : ' · до перезагрузки'}`);
+    message(`Точных повторений: ${successes}/${reps} · +${earned} опыта${persisted ? '' : ' · до перезагрузки'}`);
     return level();
   }
 
   showProgress();
-  return { start, message, repetition, score, complete, level };
+  return { start, message, repetition, score, complete, level, stats };
 }

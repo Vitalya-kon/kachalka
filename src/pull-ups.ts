@@ -64,12 +64,12 @@ export function createPullUps(panel: HTMLElement, wallX: number, invalidateShado
     return true;
   }
 
-  function update(seconds: number, player: Player) {
+  function update(seconds: number, player: Player, canTrain = true) {
     if (elapsed === null) {
       const nearby = near(player);
       panel.hidden = !nearby;
       resultTime = nearby ? Math.max(0, resultTime - seconds) : 0;
-      if (nearby && resultTime === 0) timing.message('E — начать подтягивания');
+      if (nearby && resultTime === 0) timing.message(canTrain ? 'E — начать подтягивания' : 'Отдохни перед следующим подходом');
       return;
     }
 
@@ -111,7 +111,7 @@ export function createPullUps(panel: HTMLElement, wallX: number, invalidateShado
   }
 
   return {
-    model, start, update, frameCamera, score: timing.score, level: timing.level,
+    model, start, update, frameCamera, score: timing.score, level: timing.level, stats: timing.stats,
     get active() { return elapsed !== null; },
     get visible() { return !panel.hidden; },
   };

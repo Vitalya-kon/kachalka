@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Подвальная качалка</title>
-  <script type="module" crossorigin src="./assets/index-PJ3Z5pSh.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DeDi4kFS.css">
+  <script type="module" crossorigin src="./assets/index-CRHISIf6.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CkdIIAtJ.css">
 </head>
 <body>
   <main>
@@ -15,6 +15,23 @@
         <button id="fullscreen-toggle" type="button" aria-controls="basement" hidden>На весь экран</button>
         <p id="fullscreen-message" role="status"></p>
       </div>
+      <section id="rpg-stats" class="rpg-stats" aria-label="Прогресс персонажа" hidden>
+        <label class="rpg-stat" for="rpg-energy">
+          Осталось подходов <span id="rpg-energy-text"></span>
+          <progress id="rpg-energy"></progress>
+        </label>
+        <label class="rpg-stat" for="rpg-endurance">
+          Выносливость <span id="rpg-endurance-text"></span>
+          <progress id="rpg-endurance"></progress>
+        </label>
+        <div class="rpg-muscles">
+          <label class="rpg-stat" for="rpg-chest">Грудь <span></span><progress id="rpg-chest"></progress></label>
+          <label class="rpg-stat" for="rpg-back">Спина <span></span><progress id="rpg-back"></progress></label>
+          <label class="rpg-stat" for="rpg-biceps">Бицепс <span></span><progress id="rpg-biceps"></progress></label>
+          <label class="rpg-stat" for="rpg-legs">Ноги <span></span><progress id="rpg-legs"></progress></label>
+        </div>
+        <div id="rpg-rest" class="rpg-rest"></div>
+      </section>
       <section id="bench-status" class="bench-status training-panel" aria-label="Жим лёжа" hidden>
         <div class="training-progress" hidden></div>
         <p class="training-hint" role="status"></p>

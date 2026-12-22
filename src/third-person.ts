@@ -1,5 +1,6 @@
 import { Box3, MathUtils, PerspectiveCamera, Ray, Vector3 } from 'three';
 import { createPlayer } from './player';
+import { createFootsteps } from './footsteps';
 
 const WALK_SPEED = 2.65;
 const PLAYER_RADIUS = 0.36;
@@ -20,6 +21,7 @@ export function createThirdPerson(
   model.position.set(0.55, 0, 0.35);
 
   const keys = new Set<string>();
+  const footsteps = createFootsteps();
   let yaw = 0.16;
   let pitch = 0.29;
   let dragPointer: number | null = null;
@@ -35,9 +37,11 @@ export function createThirdPerson(
     if (!walkKeys.has(event.code) || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     keys.add(event.code);
+    if (!event.repeat) footsteps.unlock();
   });
   window.addEventListener('keyup', event => keys.delete(event.code));
   window.addEventListener('blur', () => keys.clear());
+  document.addEventListener('visibilitychange', () => keys.clear());
   canvas.addEventListener('blur', () => {
     keys.clear();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -116,7 +120,10 @@ export function createThirdPerson(
       position.set(x, 0, z);
     }
 
+    const previousPhase = walkPhase;
     walkPhase += moved * 5.2;
+    if (moved > 0 && Math.floor((walkPhase + Math.PI / 2) / Math.PI)
+      !== Math.floor((previousPhase + Math.PI / 2) / Math.PI)) footsteps.play();
     walkBlend = MathUtils.damp(walkBlend, Number(moved > 0), 16, seconds);
     if (walkBlend < 0.00001) walkBlend = 0;
     const stride = Math.sin(walkPhase) * walkBlend * 0.52;
