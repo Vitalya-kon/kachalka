@@ -6,7 +6,7 @@ const WALK_SPEED = 2.65;
 const PLAYER_RADIUS = 0.36;
 const BOOM_LENGTH = 2.95;
 const MOUSE_SENSITIVITY = 0.003;
-const TOUCH_SENSITIVITY = 0.00375;
+const TOUCH_SENSITIVITY = 0.00975;
 const walkKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 
 export function createThirdPerson(
