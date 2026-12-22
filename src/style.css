@@ -310,7 +310,7 @@ kbd {
   #touch-action {
     position: absolute;
     z-index: 2;
-    bottom: max(0.8rem, env(safe-area-inset-bottom));
+    bottom: calc(1.6rem + env(safe-area-inset-bottom));
     border: 1px solid #c1985f;
     background: #221c17dc;
     color: #ffdfa9;
@@ -362,7 +362,7 @@ kbd {
   }
 
   .landscape-rotated :is(#touch-stick, #touch-action) {
-    bottom: 0.8rem;
+    bottom: calc(1.6rem + env(safe-area-inset-right));
   }
 
   @media (max-width: 32rem) {

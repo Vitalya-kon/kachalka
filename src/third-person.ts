@@ -6,6 +6,7 @@ const WALK_SPEED = 2.65;
 const PLAYER_RADIUS = 0.36;
 const BOOM_LENGTH = 2.95;
 const MOUSE_SENSITIVITY = 0.003;
+const TOUCH_SENSITIVITY = 0.00375;
 const walkKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 
 export function createThirdPerson(
@@ -87,8 +88,9 @@ export function createThirdPerson(
     dragX = event.clientX;
     dragY = event.clientY;
     const rotated = canvas.parentElement?.classList.contains('landscape-rotated');
-    yaw -= (rotated ? dy : dx) * MOUSE_SENSITIVITY;
-    pitch = MathUtils.clamp(pitch + (rotated ? -dx : dy) * MOUSE_SENSITIVITY, -0.1, 0.42);
+    const sensitivity = event.pointerType === 'touch' ? TOUCH_SENSITIVITY : MOUSE_SENSITIVITY;
+    yaw -= (rotated ? dy : dx) * sensitivity;
+    pitch = MathUtils.clamp(pitch + (rotated ? -dx : dy) * sensitivity, -0.1, 0.42);
   });
 
   const steps = new Vector3();
