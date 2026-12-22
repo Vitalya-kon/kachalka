@@ -8,9 +8,10 @@ const benchStatus = document.querySelector<HTMLElement>('#bench-status')!;
 const fpsMeter = document.querySelector<HTMLElement>('#fps-meter')!;
 const curlPanel = document.querySelector<HTMLElement>('#curl-panel')!;
 const squatPanel = document.querySelector<HTMLElement>('#squat-panel')!;
+const pullUpPanel = document.querySelector<HTMLElement>('#pull-up-panel')!;
 const fullscreenToggle = document.querySelector<HTMLButtonElement>('#fullscreen-toggle')!;
 const fullscreenMessage = document.querySelector<HTMLElement>('#fullscreen-message')!;
-const canvas = mountBasement(container, benchStatus, fpsMeter, curlPanel, squatPanel);
+const canvas = mountBasement(container, benchStatus, fpsMeter, curlPanel, squatPanel, pullUpPanel);
 
 if (canvas) {
   controls.hidden = false;

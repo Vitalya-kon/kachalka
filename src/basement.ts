@@ -19,6 +19,7 @@ import { createThirdPerson } from './third-person';
 import { createBenchPress } from './bench-press';
 import { createDumbbellCurl } from './dumbbell-curl';
 import { createBarbellSquat } from './barbell-squat';
+import { createPullUps } from './pull-ups';
 
 function createRoom() {
   const room = new Group();
@@ -107,7 +108,7 @@ function createRoom() {
 
 export function mountBasement(
   container: HTMLElement, benchStatus: HTMLElement, fpsMeter: HTMLElement, curlPanel: HTMLElement,
-  squatPanel: HTMLElement,
+  squatPanel: HTMLElement, pullUpPanel: HTMLElement,
 ) {
   let renderer: WebGLRenderer;
   try {
@@ -153,12 +154,14 @@ export function mountBasement(
   const bench = createBenchPress(benchStatus, invalidateShadows);
   const curls = createDumbbellCurl(curlPanel, invalidateShadows);
   const squats = createBarbellSquat(squatPanel, invalidateShadows);
-  const stations = [squats, curls, bench];
+  const pullUps = createPullUps(pullUpPanel, interior.min.x + 0.035, invalidateShadows);
+  const stations = [squats, curls, pullUps, bench];
   const activeStation = () => stations.find(station => station.active);
-  const player = createThirdPerson(canvas, camera, interior, stations.map(station => station.bounds), invalidateShadows);
+  const player = createThirdPerson(canvas, camera, interior, [squats.bounds, curls.bounds, bench.bounds], invalidateShadows);
   player.setMuscleLevel('biceps', curls.level());
   player.setMuscleLevel('chest', bench.level());
   player.setMuscleLevel('legs', squats.level());
+  player.setMuscleLevel('back', pullUps.level());
   scene.add(player.model, ...stations.map(station => station.model));
 
   canvas.addEventListener('keydown', event => {
@@ -168,7 +171,7 @@ export function mountBasement(
       event.preventDefault();
       if (!event.repeat) training.score();
     } else if (event.code === 'KeyE' && !event.repeat && !training) {
-      if (!squats.start(player) && !curls.start(player)) bench.start(player);
+      stations.some(station => station.start(player));
     }
   });
 
@@ -214,9 +217,10 @@ export function mountBasement(
     if (!training) {
       for (const station of stations) station.update(seconds, player);
     }
-    const displayed = training ?? (squats.visible ? squats : curls.visible ? curls : bench);
+    const displayed = training ?? [squats, curls, pullUps].find(station => station.visible) ?? bench;
     squatPanel.hidden = displayed !== squats;
     curlPanel.hidden = displayed !== curls;
+    pullUpPanel.hidden = displayed !== pullUps;
     benchStatus.hidden = displayed !== bench;
     training?.frameCamera(camera, player.viewTarget);
     renderer.render(scene, camera);

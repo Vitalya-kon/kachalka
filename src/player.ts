@@ -28,7 +28,7 @@ export function createPlayer(onModelLoaded: () => void) {
   const placeholder = new Group();
   body.add(placeholder);
   let character: CharacterModel | undefined;
-  const muscleLevels = { biceps: 1, chest: 1, legs: 1 };
+  const muscleLevels = { biceps: 1, chest: 1, legs: 1, back: 1 };
 
   const shirt = new MeshStandardMaterial({ color: '#bd783b' });
   const pants = new MeshStandardMaterial({ color: '#333b43' });
@@ -126,11 +126,12 @@ export function createPlayer(onModelLoaded: () => void) {
     poseGrip(bar, reach, 0.34);
   }
 
-  function poseGrip(bar: Vector3, reach: number, gripWidth: number) {
+  function poseGrip(bar: Vector3, reach: number, gripWidth: number | Vector3) {
     for (const { arm, forearm, side } of limbs) {
       // Equal-length arm segments meet at an elbow bent outward from the grip.
       wrist.copy(bar);
-      wrist.x -= side * gripWidth;
+      if (typeof gripWidth === 'number') wrist.x -= side * gripWidth;
+      else wrist.addScaledVector(gripWidth, -side);
       body.worldToLocal(wrist);
       wrist.x -= arm.position.x;
       wrist.y -= arm.position.y;
@@ -155,6 +156,11 @@ export function createPlayer(onModelLoaded: () => void) {
     if (muscle === 'legs' && !character) {
       const width = 1 + Math.min((level - 1) * 0.17, 0.68);
       for (const { thigh } of limbs) thigh.scale.set(width, 1, width);
+    }
+    if (muscle === 'back' && !character) {
+      const growth = Math.min((level - 1) * 0.08, 0.32);
+      torso.scale.set(1 + growth, 1, 0.63 + growth);
+      torso.position.z = growth * 0.12;
     }
   }
 
@@ -204,5 +210,20 @@ export function createPlayer(onModelLoaded: () => void) {
       onModelLoaded();
     })
     .catch(error => console.warn('Не удалось загрузить модель персонажа', error));
-  return { model, pose, poseBench, poseCurl, poseSquat, setMuscleLevel };
+  function posePullUp(bar: Vector3, gripOffset: Vector3, reach: number) {
+    hips.position.y = HIP_HEIGHT;
+    hips.position.z = 0;
+    hips.rotation.x = 0;
+    if (character) {
+      character.posePullUp(bar, gripOffset, reach);
+    } else {
+      for (const { leg, shin } of limbs) {
+        leg.rotation.x = -0.22 * reach;
+        shin.rotation.x = 0.82 * reach;
+      }
+      poseGrip(bar, reach, gripOffset);
+    }
+  }
+
+  return { model, pose, poseBench, poseCurl, poseSquat, posePullUp, setMuscleLevel };
 }

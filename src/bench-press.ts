@@ -121,7 +121,7 @@ export function createBenchPress(hud: HTMLElement, invalidateShadows: () => void
   }
 
   function start(player: Player) {
-    if (elapsed !== null || !nearBench(player.model.position)) return;
+    if (elapsed !== null || !nearBench(player.model.position)) return false;
     elapsed = 0;
     finishMessageTime = 0;
     bottomPosition.y = BAR_BOTTOM + Math.min(timing.level() - 1, 4) * 0.014;
@@ -134,6 +134,7 @@ export function createBenchPress(hud: HTMLElement, invalidateShadows: () => void
     exitYaw = entryYaw + turn - side * Math.PI / 2;
     viewPosition.set(x + side * 2.55, 1.84, z + 1.22);
     timing.start();
+    return true;
   }
 
   const heightPosition = new Vector3();

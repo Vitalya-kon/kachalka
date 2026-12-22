@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const url = `${import.meta.env.BASE_URL}models/character2/uk_male01rigged_psx_style.glb`;
 const down = new Vector3(0, -1, 0);
 
-export type Muscle = 'biceps' | 'chest' | 'legs';
+export type Muscle = 'biceps' | 'chest' | 'legs' | 'back';
 
 export async function loadCharacter(body: Group, hipHeight: number) {
   const { scene } = await new GLTFLoader().loadAsync(url);
@@ -29,6 +29,7 @@ export async function loadCharacter(body: Group, hipHeight: number) {
   const chestBottom = bone('spine002').getWorldPosition(new Vector3()).y;
   const chestTop = bone('spine004').getWorldPosition(new Vector3()).y;
   const chestBones = new Set(['spine003', 'breastL', 'breastR'].map(bone));
+  const backBones = new Set(['spine001', 'spine002', 'spine003', 'shoulderL', 'shoulderR'].map(bone));
   wrapper.rotation.y = Math.PI;
   wrapper.scale.setScalar(scale);
   const floorOffset = -bounds.min.y * scale;
@@ -112,7 +113,8 @@ export async function loadCharacter(body: Group, hipHeight: number) {
     const weights = geometry.getAttribute('skinWeight');
     const base = Float32Array.from(position.array);
     const offsets = {
-      biceps: new Float32Array(base.length), chest: new Float32Array(base.length), legs: new Float32Array(base.length),
+      biceps: new Float32Array(base.length), chest: new Float32Array(base.length),
+      legs: new Float32Array(base.length), back: new Float32Array(base.length),
     };
     const vertex = new Vector3();
     const local = new Vector3();
@@ -121,11 +123,13 @@ export async function loadCharacter(body: Group, hipHeight: number) {
     for (let i = 0; i < position.count; i++) {
       vertex.fromBufferAttribute(position, i);
       let chestWeight = 0;
+      let backWeight = 0;
       for (let influence = 0; influence < 4; influence++) {
         const weight = weights.getComponent(i, influence);
         if (weight <= 0) continue;
         const index = indices.getComponent(i, influence);
         if (chestBones.has(node.skeleton.bones[index])) chestWeight += weight;
+        if (backBones.has(node.skeleton.bones[index])) backWeight += weight;
         const segment = segments.find(candidate => candidate.index === index);
         if (!segment) continue;
         local.copy(vertex).applyMatrix4(segment.toBone);
@@ -150,6 +154,19 @@ export async function loadCharacter(body: Group, hipHeight: number) {
       offsets.chest[i * 3] = local.x;
       offsets.chest[i * 3 + 1] = local.y;
       offsets.chest[i * 3 + 2] = local.z;
+
+      // Broaden the lats and add depth on the posterior side of the upper torso.
+      local.copy(vertex).applyMatrix4(node.bindMatrix);
+      const backHeight = MathUtils.smoothstep(local.y, chestBottom - 0.30, chestCenter.y - 0.1)
+        * (1 - MathUtils.smoothstep(local.y, chestCenter.y + 0.18, chestTop + 0.15));
+      const rear = 1 - MathUtils.smoothstep(local.z, chestCenter.z - 0.26, chestCenter.z + 0.08);
+      const backBulge = backWeight * backHeight * rear;
+      local.x += (local.x - chestCenter.x) * backBulge * 0.85;
+      local.z -= backBulge * 0.40;
+      local.applyMatrix4(fromBind).sub(vertex);
+      offsets.back[i * 3] = local.x;
+      offsets.back[i * 3 + 1] = local.y;
+      offsets.back[i * 3 + 2] = local.z;
     }
 
     node.geometry = geometry;
@@ -160,11 +177,12 @@ export async function loadCharacter(body: Group, hipHeight: number) {
     const bicepsGrowth = Math.min((levels.biceps - 1) * 0.11, 0.55);
     const chestGrowth = Math.min((levels.chest - 1) * 0.24, 0.96);
     const legGrowth = Math.min((levels.legs - 1) * 0.17, 0.68);
+    const backGrowth = Math.min((levels.back - 1) * 0.25, 1);
     for (const { mesh, base, offsets } of muscleMeshes) {
       const position = mesh.geometry.getAttribute('position');
       for (let i = 0; i < base.length; i++) {
         position.array[i] = base[i] + offsets.biceps[i] * bicepsGrowth
-          + offsets.chest[i] * chestGrowth + offsets.legs[i] * legGrowth;
+          + offsets.chest[i] * chestGrowth + offsets.legs[i] * legGrowth + offsets.back[i] * backGrowth;
       }
       position.needsUpdate = true;
     }
@@ -240,5 +258,22 @@ export async function loadCharacter(body: Group, hipHeight: number) {
     }
   }
 
-  return { pose, poseCurl, poseSquat, setMuscleLevels };
+  function posePullUp(bar: Vector3, gripOffset: Vector3, reach: number) {
+    wrapper.position.y = floorOffset;
+    body.getWorldQuaternion(bodyRotation);
+    for (const { side, upper, lower, thigh, shin, foot } of limbs) {
+      thigh.aim(direction.set(0, -1, -0.22 * reach).applyQuaternion(bodyRotation));
+      shin.aim(direction.set(0, -1, 0.68 * reach).applyQuaternion(bodyRotation));
+      foot.aim(direction.set(0, -0.57, -0.81).applyQuaternion(bodyRotation));
+
+      upper.node.getWorldPosition(shoulder);
+      hand.set(side * 0.076, -(upper.length + lower.length) * 0.985, -0.025)
+        .applyQuaternion(bodyRotation).add(shoulder);
+      hand.lerp(direction.copy(bar).addScaledVector(gripOffset, -side), reach);
+      bend.set(side * 0.6, -0.7, 0.4).applyQuaternion(bodyRotation);
+      aimPair(upper, lower, hand);
+    }
+  }
+
+  return { pose, poseCurl, poseSquat, posePullUp, setMuscleLevels };
 }
