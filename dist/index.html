@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Подвальная качалка</title>
-  <script type="module" crossorigin src="./assets/index-CRHISIf6.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CkdIIAtJ.css">
+  <script type="module" crossorigin src="./assets/index-BXweu-is.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C7JOVvmy.css">
 </head>
 <body>
   <main>
@@ -65,12 +65,19 @@
         </div>
       </section>
       <span id="fps-meter" class="fps-meter">— FPS</span>
+      <div class="touch-controls" aria-label="Сенсорное управление">
+        <div id="touch-stick" aria-label="Ходьба">
+          <div class="touch-thumb"></div>
+        </div>
+        <button id="touch-action" type="button">Старт</button>
+      </div>
     </div>
     <p id="controls" class="controls" hidden>
-      <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> — ходьба.
+      <span class="desktop-help"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> — ходьба.
       Удерживай левую кнопку мыши и двигай её для обзора.
       Щелчок по сцене захватывает курсор, если браузер это разрешает.
-      <kbd>Esc</kbd> освобождает курсор.
+      <kbd>Esc</kbd> освобождает курсор.</span>
+      <span class="touch-help">Джойстик — ходьба. Проведи пальцем по сцене, чтобы повернуть камеру.</span>
       Турник находится у левой стены от стартовой точки.
     </p>
     <p id="scene-error" class="scene-error" role="status" hidden></p>

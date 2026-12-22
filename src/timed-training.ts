@@ -11,6 +11,7 @@ export function createTimedTraining(panel: HTMLElement, { muscle, storageKey, re
   const timing = panel.querySelector<HTMLElement>('.training-timing')!;
   const marker = panel.querySelector<HTMLElement>('.training-marker')!;
   const [targetMin, targetMax] = target;
+  const touch = matchMedia('(any-pointer: coarse)').matches;
   timing.style.setProperty('--target-start', `${targetMin * 100}%`);
   timing.style.setProperty('--target-width', `${(targetMax - targetMin) * 100}%`);
 
@@ -35,6 +36,7 @@ export function createTimedTraining(panel: HTMLElement, { muscle, storageKey, re
   }
 
   function showText(text: string) {
+    if (touch) text = text.replace('E — ', 'Старт — ').replace('нажми E', 'нажми «Старт»');
     if (hint.textContent !== text) hint.textContent = text;
   }
 
@@ -56,7 +58,8 @@ export function createTimedTraining(panel: HTMLElement, { muscle, storageKey, re
     phase = position;
     timing.hidden = false;
     marker.style.left = `${phase * 100}%`;
-    const feedback = lastScored === attempt ? (lastHit ? 'Точно!' : 'Мимо') : 'Пробел в золотой зоне';
+    const feedback = lastScored === attempt ? (lastHit ? 'Точно!' : 'Мимо')
+      : touch ? 'Нажми «Повтор» в золотой зоне' : 'Пробел в золотой зоне';
     showText(`${attempt + 1} / ${reps} · ${feedback}`);
   }
 

@@ -22,6 +22,8 @@ export function createThirdPerson(
 
   const keys = new Set<string>();
   const footsteps = createFootsteps();
+  let touchSide = 0;
+  let touchForward = 0;
   let yaw = 0.16;
   let pitch = 0.29;
   let dragPointer: number | null = null;
@@ -48,7 +50,7 @@ export function createThirdPerson(
   });
 
   canvas.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || document.pointerLockElement === canvas) return;
+    if (event.button !== 0 || dragPointer !== null || document.pointerLockElement === canvas) return;
     canvas.focus({ preventScroll: true });
     dragPointer = event.pointerId;
     dragged = false;
@@ -65,6 +67,12 @@ export function createThirdPerson(
   canvas.addEventListener('lostpointercapture', event => {
     if (dragPointer === event.pointerId) dragPointer = null;
   });
+  canvas.closest('.basement')?.addEventListener('pointerup', event => {
+    if ((event as PointerEvent).pointerType === 'touch') footsteps.unlock();
+  });
+  canvas.closest('.basement')?.addEventListener('click', event => {
+    if ((event as PointerEvent).pointerType === 'touch') footsteps.unlock();
+  });
   document.addEventListener('pointerlockchange', () => {
     dragPointer = null;
     keys.clear();
@@ -78,8 +86,9 @@ export function createThirdPerson(
     if (!locked && (dx !== 0 || dy !== 0)) dragged = true;
     dragX = event.clientX;
     dragY = event.clientY;
-    yaw -= dx * MOUSE_SENSITIVITY;
-    pitch = MathUtils.clamp(pitch + dy * MOUSE_SENSITIVITY, -0.1, 0.42);
+    const rotated = canvas.parentElement?.classList.contains('landscape-rotated');
+    yaw -= (rotated ? dy : dx) * MOUSE_SENSITIVITY;
+    pitch = MathUtils.clamp(pitch + (rotated ? -dx : dy) * MOUSE_SENSITIVITY, -0.1, 0.42);
   });
 
   const steps = new Vector3();
@@ -101,10 +110,10 @@ export function createThirdPerson(
   }
 
   function walk(seconds: number, sinYaw: number, cosYaw: number) {
-    const side = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
-    const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    const side = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + touchSide;
+    const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS')) + touchForward;
     steps.set(side * cosYaw - forward * sinYaw, 0, -side * sinYaw - forward * cosYaw)
-      .normalize().multiplyScalar(WALK_SPEED * seconds);
+      .clampLength(0, 1).multiplyScalar(WALK_SPEED * seconds);
 
     const { position } = model;
     let x = MathUtils.clamp(position.x + steps.x, walkBounds.min.x, walkBounds.max.x);
@@ -159,5 +168,10 @@ export function createThirdPerson(
     camera.lookAt(pivot);
   }
 
-  return { ...player, update, viewTarget: pivot };
+  function setTouchMovement(side: number, forward: number) {
+    touchSide = side;
+    touchForward = forward;
+  }
+
+  return { ...player, update, viewTarget: pivot, setTouchMovement };
 }

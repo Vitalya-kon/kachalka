@@ -21,6 +21,8 @@ import { createDumbbellCurl } from './dumbbell-curl';
 import { createBarbellSquat } from './barbell-squat';
 import { createPullUps } from './pull-ups';
 import { createEndurance } from './endurance';
+import { mountBackgroundMusic } from './background-music';
+import { mountTouchControls } from './touch-controls';
 
 function createRoom() {
   const room = new Group();
@@ -131,6 +133,7 @@ export function mountBasement(
   canvas.setAttribute('aria-label', 'Управление персонажем в подвале');
   canvas.setAttribute('aria-describedby', 'controls');
   container.prepend(canvas);
+  mountBackgroundMusic(container, canvas);
 
   const scene = new Scene();
   const { room, interior, lampX, lampZ } = createRoom();
@@ -200,6 +203,20 @@ export function mountBasement(
   player.setMuscleLevel('back', pullUps.level());
   scene.add(player.model, ...stations.map(station => station.model));
 
+  function startTraining() {
+    endurance.update(Date.now());
+    if (endurance.available && stations.some(station => station.start(player))) {
+      endurance.start();
+      playWorkoutAudio();
+    }
+  }
+
+  const setTouchTraining = mountTouchControls(container, player.setTouchMovement, () => {
+    const training = activeStation();
+    if (training) training.score();
+    else startTraining();
+  });
+
   canvas.addEventListener('keydown', event => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const training = activeStation();
@@ -207,13 +224,13 @@ export function mountBasement(
       event.preventDefault();
       if (!event.repeat) training.score();
     } else if (event.code === 'KeyE' && !event.repeat && !training) {
-      endurance.update(Date.now());
-      if (endurance.available && stations.some(station => station.start(player))) {
-        endurance.start();
-        playWorkoutAudio();
-      }
+      startTraining();
     }
   });
+
+  function fullscreen() {
+    return document.fullscreenElement === container || container.classList.contains('fullscreen-fallback');
+  }
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = container;
@@ -222,7 +239,7 @@ export function mountBasement(
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
 
-    const pixelRatio = document.fullscreenElement === container ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = fullscreen() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
   }
@@ -238,7 +255,7 @@ export function mountBasement(
     fpsMeter.textContent = '— FPS';
   }
 
-  container.addEventListener('fullscreenchange', () => {
+  container.addEventListener('playmodechange', () => {
     resize();
     resetFps();
   });
@@ -270,10 +287,11 @@ export function mountBasement(
     curlPanel.hidden = displayed !== curls;
     pullUpPanel.hidden = displayed !== pullUps;
     benchStatus.hidden = displayed !== bench;
+    setTouchTraining(activeStation() !== undefined);
     training?.frameCamera(camera, player.viewTarget);
     renderer.render(scene, camera);
 
-    if (document.fullscreenElement === container && !document.hidden) {
+    if (fullscreen() && !document.hidden) {
       if (fpsSampleStart === undefined) {
         fpsSampleStart = time;
       } else {
