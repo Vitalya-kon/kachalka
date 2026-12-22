@@ -9,8 +9,13 @@ const walkKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 
 export function createThirdPerson(
   canvas: HTMLCanvasElement, camera: PerspectiveCamera, interior: Box3, obstacles: Box3[],
+  invalidateShadows: () => void,
 ) {
-  const player = createPlayer();
+  let lastStride: number | undefined;
+  const player = createPlayer(() => {
+    lastStride = undefined;
+    invalidateShadows();
+  });
   const { model, pose } = player;
   model.position.set(0.55, 0, 0.35);
 
@@ -113,7 +118,13 @@ export function createThirdPerson(
 
     walkPhase += moved * 5.2;
     walkBlend = MathUtils.damp(walkBlend, Number(moved > 0), 16, seconds);
-    pose(Math.sin(walkPhase) * walkBlend * 0.52);
+    if (walkBlend < 0.00001) walkBlend = 0;
+    const stride = Math.sin(walkPhase) * walkBlend * 0.52;
+    if (moved > 0 || stride !== lastStride) {
+      pose(stride);
+      lastStride = stride;
+      invalidateShadows();
+    }
   }
 
   function update(seconds: number, canWalk: boolean) {
@@ -124,6 +135,7 @@ export function createThirdPerson(
     } else {
       keys.clear();
       walkBlend = 0;
+      lastStride = undefined;
     }
 
     pivot.copy(model.position);

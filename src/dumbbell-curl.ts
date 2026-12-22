@@ -4,6 +4,7 @@ import {
 } from 'three';
 import type { createPlayer } from './player';
 import { createTimedTraining } from './timed-training';
+import { batchStationFrame } from './station-geometry';
 
 type Player = ReturnType<typeof createPlayer>;
 
@@ -12,7 +13,7 @@ const PICKUP = 0.9;
 const REP_TIME = 1.65;
 const REPS_END = PICKUP + REPS * REP_TIME;
 const FINISH = REPS_END + 0.75;
-export function createDumbbellCurl(panel: HTMLElement) {
+export function createDumbbellCurl(panel: HTMLElement, invalidateShadows: () => void) {
   const timing = createTimedTraining(panel, {
     muscle: 'Бицепс', storageKey: 'kachalka.biceps', reps: REPS, target: [0.39, 0.61],
   });
@@ -42,6 +43,7 @@ export function createDumbbellCurl(panel: HTMLElement) {
     piece(0.16, 0.055, 0.46, side * 0.48, 0.028, 0, rack);
   }
 
+  batchStationFrame(model);
   const grips = [new Vector3(), new Vector3()];
   const rest = [new Vector3(0.3, 0.88, 0), new Vector3(-0.3, 0.88, 0)];
   const weights = rest.map(position => {
@@ -67,6 +69,7 @@ export function createDumbbellCurl(panel: HTMLElement) {
         prop.clear();
         prop.add(dumbbell.clone());
       }
+      invalidateShadows();
     })
     .catch(error => console.warn('Не удалось загрузить модель гантели', error));
 

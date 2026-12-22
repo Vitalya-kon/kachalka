@@ -62,6 +62,8 @@ function createRoom() {
   const sideWallDepth = depth - 2 * wallThickness;
 
   const slab = box(0, -baseHeight / 2, 0, width, baseHeight, depth, concrete);
+  // Let the detailed surfaces fill depth first so the backing only shades exposed pixels.
+  slab.renderOrder = 1;
   void import('./floor-model')
     .then(({ loadFloor }) => loadFloor(width, depth))
     .then(floor => {
@@ -69,17 +71,17 @@ function createRoom() {
       room.add(floor);
     })
     .catch(error => console.warn('Не удалось загрузить модель пола', error));
-  box(0, wallHeight + 0.1, 0, width, 0.2, depth, concrete);
+  box(0, wallHeight + 0.1, 0, width, 0.2, depth, concrete).renderOrder = 1;
   void import('./ceiling-model')
     .then(({ loadCeiling }) => loadCeiling(width, depth, wallHeight))
     .then(ceiling => room.add(ceiling))
     .catch(error => console.warn('Не удалось загрузить модель потолка', error));
 
   for (const z of [back, -back]) {
-    box(0, wallHeight / 2, z, width, wallHeight, wallThickness, wallBacking);
+    box(0, wallHeight / 2, z, width, wallHeight, wallThickness, wallBacking).renderOrder = 1;
   }
   for (const x of [left, -left]) {
-    box(x, wallHeight / 2, 0, wallThickness, wallHeight, sideWallDepth, wallBacking);
+    box(x, wallHeight / 2, 0, wallThickness, wallHeight, sideWallDepth, wallBacking).renderOrder = 1;
   }
   void import('./wall-model')
     .then(({ loadWallSections }) => loadWallSections(interior))
@@ -109,14 +111,20 @@ export function mountBasement(
 ) {
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ antialias: true });
+    renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   } catch {
     return null;
   }
 
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  function invalidateShadows() {
+    renderer.shadowMap.needsUpdate = true;
+  }
+  invalidateShadows();
   const canvas = renderer.domElement;
+  canvas.addEventListener('webglcontextrestored', invalidateShadows);
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Управление персонажем в подвале');
   canvas.setAttribute('aria-describedby', 'controls');
@@ -142,12 +150,12 @@ export function mountBasement(
   scene.add(lamp, lamp.target);
 
   const camera = new PerspectiveCamera(55, 1, 0.05, 35);
-  const bench = createBenchPress(benchStatus);
-  const curls = createDumbbellCurl(curlPanel);
-  const squats = createBarbellSquat(squatPanel);
+  const bench = createBenchPress(benchStatus, invalidateShadows);
+  const curls = createDumbbellCurl(curlPanel, invalidateShadows);
+  const squats = createBarbellSquat(squatPanel, invalidateShadows);
   const stations = [squats, curls, bench];
   const activeStation = () => stations.find(station => station.active);
-  const player = createThirdPerson(canvas, camera, interior, stations.map(station => station.bounds));
+  const player = createThirdPerson(canvas, camera, interior, stations.map(station => station.bounds), invalidateShadows);
   player.setMuscleLevel('biceps', curls.level());
   player.setMuscleLevel('chest', bench.level());
   player.setMuscleLevel('legs', squats.level());
@@ -200,6 +208,7 @@ export function mountBasement(
     const training = activeStation();
     if (training) {
       training.update(seconds, player);
+      invalidateShadows();
     }
     player.update(seconds, !training);
     if (!training) {

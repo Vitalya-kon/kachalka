@@ -17,7 +17,7 @@ const HIP_HEIGHT = 0.79;
 const ARM_LENGTH = 0.265;
 type CharacterModel = Awaited<ReturnType<typeof import('./character-model').loadCharacter>>;
 
-export function createPlayer() {
+export function createPlayer(onModelLoaded: () => void) {
   const model = new Group();
   const hips = new Group();
   hips.position.y = HIP_HEIGHT;
@@ -200,7 +200,8 @@ export function createPlayer() {
     .then(loaded => {
       character = loaded;
       character.setMuscleLevels(muscleLevels);
-      placeholder.visible = false;
+      placeholder.removeFromParent();
+      onModelLoaded();
     })
     .catch(error => console.warn('Не удалось загрузить модель персонажа', error));
   return { model, pose, poseBench, poseCurl, poseSquat, setMuscleLevel };

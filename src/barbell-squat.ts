@@ -4,6 +4,7 @@ import {
 } from 'three';
 import type { createPlayer } from './player';
 import { createTimedTraining } from './timed-training';
+import { batchStationFrame } from './station-geometry';
 
 type Player = ReturnType<typeof createPlayer>;
 
@@ -17,7 +18,7 @@ const FINISH = RE_RACK + 0.72;
 const BAR_WIDTH = 1.78;
 const RACK_HEIGHT = 1.44;
 
-export function createBarbellSquat(panel: HTMLElement) {
+export function createBarbellSquat(panel: HTMLElement, invalidateShadows: () => void) {
   const timing = createTimedTraining(panel, {
     muscle: 'Ноги', storageKey: 'kachalka.legs', reps: REPS, target: [0.63, 0.85],
   });
@@ -53,6 +54,7 @@ export function createBarbellSquat(panel: HTMLElement) {
     piece(0.11, 0.059, 0.045, upright, RACK_HEIGHT - 0.01, 0.032, steel);
   }
 
+  batchStationFrame(model);
   const bar = new Group();
   model.add(bar);
   bar.position.y = RACK_HEIGHT;
@@ -70,6 +72,7 @@ export function createBarbellSquat(panel: HTMLElement) {
     .then(mesh => {
       bar.clear();
       bar.add(mesh);
+      invalidateShadows();
     })
     .catch(error => console.warn('Не удалось загрузить штангу для приседаний', error));
 

@@ -11,6 +11,7 @@ import {
 } from 'three';
 import type { createPlayer } from './player';
 import { createTimedTraining } from './timed-training';
+import { batchStationFrame } from './station-geometry';
 
 type Player = ReturnType<typeof createPlayer>;
 
@@ -24,7 +25,7 @@ const REPS_END = LIFT_END + REP_COUNT * REP_DURATION;
 const RACK_END = REPS_END + 0.65;
 const STAND_END = RACK_END + 0.9;
 
-export function createBenchPress(hud: HTMLElement) {
+export function createBenchPress(hud: HTMLElement, invalidateShadows: () => void) {
   const timing = createTimedTraining(hud, {
     muscle: 'Грудь', storageKey: 'kachalka.chest', reps: REP_COUNT, target: [0.67, 0.89],
   });
@@ -87,11 +88,13 @@ export function createBenchPress(hud: HTMLElement) {
     barPart(weights, side * 0.806, 0.15, 0.045);
     barPart(steel, side * 0.848, 0.039, 0.037);
   }
+  batchStationFrame(model);
   void import('./barbell-model')
     .then(({ loadBarbell }) => loadBarbell(BAR_WIDTH))
     .then(mesh => {
       bar.add(mesh);
-      fallbackBar.visible = false;
+      fallbackBar.removeFromParent();
+      invalidateShadows();
     })
     .catch(error => console.warn('Не удалось загрузить модель штанги', error));
 
