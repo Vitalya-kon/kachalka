@@ -1,0 +1,230 @@
+import {
+  ACESFilmicToneMapping,
+  Box3,
+  BoxGeometry,
+  CylinderGeometry,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  SpotLight,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { createThirdPerson } from './third-person';
+import { createBenchPress } from './bench-press';
+import { createDumbbellCurl } from './dumbbell-curl';
+import { createBarbellSquat } from './barbell-squat';
+
+function createRoom() {
+  const room = new Group();
+  const width = 9.6;
+  const depth = 7.2;
+  const wallHeight = 3.2;
+  const wallThickness = 0.3;
+  const back = -depth / 2 + wallThickness / 2;
+  const left = -width / 2 + wallThickness / 2;
+  const interior = new Box3(
+    new Vector3(-width / 2 + wallThickness, 0, -depth / 2 + wallThickness),
+    new Vector3(width / 2 - wallThickness, wallHeight, depth / 2 - wallThickness),
+  );
+
+  const concrete = new MeshStandardMaterial({ color: '#55504a' });
+  const wallBacking = new MeshStandardMaterial({ color: '#694d43' });
+  const metal = new MeshStandardMaterial({ color: '#434646', roughness: 0.65, metalness: 0.35 });
+  const lightPanel = new MeshStandardMaterial({ color: '#ffe5ae', emissive: '#ffd087', emissiveIntensity: 2 });
+
+  function box(
+    x: number, y: number, z: number,
+    sizeX: number, sizeY: number, sizeZ: number,
+    material: MeshStandardMaterial,
+  ) {
+    const mesh = new Mesh(new BoxGeometry(sizeX, sizeY, sizeZ), material);
+    mesh.position.set(x, y, z);
+    mesh.receiveShadow = true;
+    room.add(mesh);
+    return mesh;
+  }
+
+  function pipe(from: Vector3, to: Vector3, radius: number) {
+    const direction = to.clone().sub(from);
+    const mesh = new Mesh(new CylinderGeometry(radius, radius, direction.length(), 12), metal);
+    mesh.position.copy(from).lerp(to, 0.5);
+    mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
+    room.add(mesh);
+  }
+
+  const baseHeight = 0.38;
+  const sideWallDepth = depth - 2 * wallThickness;
+
+  const slab = box(0, -baseHeight / 2, 0, width, baseHeight, depth, concrete);
+  void import('./floor-model')
+    .then(({ loadFloor }) => loadFloor(width, depth))
+    .then(floor => {
+      slab.position.y -= 0.003;
+      room.add(floor);
+    })
+    .catch(error => console.warn('Не удалось загрузить модель пола', error));
+  box(0, wallHeight + 0.1, 0, width, 0.2, depth, concrete);
+  void import('./ceiling-model')
+    .then(({ loadCeiling }) => loadCeiling(width, depth, wallHeight))
+    .then(ceiling => room.add(ceiling))
+    .catch(error => console.warn('Не удалось загрузить модель потолка', error));
+
+  for (const z of [back, -back]) {
+    box(0, wallHeight / 2, z, width, wallHeight, wallThickness, wallBacking);
+  }
+  for (const x of [left, -left]) {
+    box(x, wallHeight / 2, 0, wallThickness, wallHeight, sideWallDepth, wallBacking);
+  }
+  void import('./wall-model')
+    .then(({ loadWallSections }) => loadWallSections(interior))
+    .then(walls => room.add(walls))
+    .catch(error => console.warn('Не удалось загрузить модель стены', error));
+
+  const lampX = -1.65;
+  const conduitZ = back + 0.23;
+  const conduitY = 2.85;
+  pipe(new Vector3(-3.85, 0.22, conduitZ), new Vector3(-3.85, conduitY, conduitZ), 0.045);
+  pipe(new Vector3(-3.85, conduitY, conduitZ), new Vector3(3.65, conduitY, conduitZ), 0.045);
+  for (const x of [-3.35, -0.75, 1.65, 3.45]) {
+    box(x, conduitY, conduitZ - 0.03, 0.1, 0.14, 0.12, metal);
+  }
+
+  const lampZ = back + 0.56;
+  box(lampX, conduitY, conduitZ + 0.12, 0.2, 0.15, 0.33, metal);
+  box(lampX, 2.72, lampZ, 1.32, 0.21, 0.4, metal);
+  box(lampX, 2.58, lampZ, 1.25, 0.07, 0.35, lightPanel);
+
+  return { room, interior, lampX, lampZ };
+}
+
+export function mountBasement(
+  container: HTMLElement, benchStatus: HTMLElement, fpsMeter: HTMLElement, curlPanel: HTMLElement,
+  squatPanel: HTMLElement,
+) {
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({ antialias: true });
+  } catch {
+    return null;
+  }
+
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  const canvas = renderer.domElement;
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', 'Управление персонажем в подвале');
+  canvas.setAttribute('aria-describedby', 'controls');
+  container.prepend(canvas);
+
+  const scene = new Scene();
+  const { room, interior, lampX, lampZ } = createRoom();
+  scene.add(room);
+  scene.add(new HemisphereLight('#dadce9', '#504238', 1.55));
+
+  const fill = new DirectionalLight('#e5e9ff', 1);
+  fill.position.set(6, 8, 4);
+  fill.castShadow = true;
+  fill.shadow.camera.left = fill.shadow.camera.bottom = -6;
+  fill.shadow.camera.right = fill.shadow.camera.top = 6;
+  fill.shadow.mapSize.set(1024, 1024);
+  fill.shadow.normalBias = 0.025;
+  scene.add(fill);
+
+  const lamp = new SpotLight('#ffc178', 55, 10, Math.PI / 3, 0.72);
+  lamp.position.set(lampX, 2.54, lampZ);
+  lamp.target.position.set(-1.4, 0, -1.75);
+  scene.add(lamp, lamp.target);
+
+  const camera = new PerspectiveCamera(55, 1, 0.05, 35);
+  const bench = createBenchPress(benchStatus);
+  const curls = createDumbbellCurl(curlPanel);
+  const squats = createBarbellSquat(squatPanel);
+  const stations = [squats, curls, bench];
+  const activeStation = () => stations.find(station => station.active);
+  const player = createThirdPerson(canvas, camera, interior, stations.map(station => station.bounds));
+  player.setMuscleLevel('biceps', curls.level());
+  player.setMuscleLevel('chest', bench.level());
+  player.setMuscleLevel('legs', squats.level());
+  scene.add(player.model, ...stations.map(station => station.model));
+
+  canvas.addEventListener('keydown', event => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const training = activeStation();
+    if (event.code === 'Space' && training) {
+      event.preventDefault();
+      if (!event.repeat) training.score();
+    } else if (event.code === 'KeyE' && !event.repeat && !training) {
+      if (!squats.start(player) && !curls.start(player)) bench.start(player);
+    }
+  });
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = container;
+    if (width === 0 || height === 0) return;
+
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+
+    const pixelRatio = document.fullscreenElement === container ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+  }
+
+  resize();
+  new ResizeObserver(resize).observe(container);
+
+  let fpsSampleStart: number | undefined;
+  let fpsFrames = 0;
+  function resetFps() {
+    fpsSampleStart = undefined;
+    fpsFrames = 0;
+    fpsMeter.textContent = '— FPS';
+  }
+
+  container.addEventListener('fullscreenchange', () => {
+    resize();
+    resetFps();
+  });
+  document.addEventListener('visibilitychange', resetFps);
+
+  let previousTime = performance.now();
+  renderer.setAnimationLoop(time => {
+    const seconds = MathUtils.clamp((time - previousTime) / 1000, 0, 0.05);
+    previousTime = time;
+    const training = activeStation();
+    if (training) {
+      training.update(seconds, player);
+    }
+    player.update(seconds, !training);
+    if (!training) {
+      for (const station of stations) station.update(seconds, player);
+    }
+    const displayed = training ?? (squats.visible ? squats : curls.visible ? curls : bench);
+    squatPanel.hidden = displayed !== squats;
+    curlPanel.hidden = displayed !== curls;
+    benchStatus.hidden = displayed !== bench;
+    training?.frameCamera(camera, player.viewTarget);
+    renderer.render(scene, camera);
+
+    if (document.fullscreenElement === container && !document.hidden) {
+      if (fpsSampleStart === undefined) {
+        fpsSampleStart = time;
+      } else {
+        fpsFrames++;
+        const elapsed = time - fpsSampleStart;
+        if (elapsed >= 500) {
+          fpsMeter.textContent = `${Math.round(fpsFrames * 1000 / elapsed)} FPS`;
+          fpsSampleStart = time;
+          fpsFrames = 0;
+        }
+      }
+    }
+  });
+  return canvas;
+}
