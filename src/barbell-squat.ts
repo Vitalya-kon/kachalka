@@ -101,7 +101,7 @@ export function createBarbellSquat(panel: HTMLElement, invalidateShadows: () => 
     return true;
   }
 
-  function update(seconds: number, player: Player, canTrain = true) {
+  function update(seconds: number, player: Player, canTrain = true, bonusExperience = 0) {
     if (elapsed === null) {
       const nearby = near(player);
       panel.hidden = !nearby;
@@ -144,7 +144,7 @@ export function createBarbellSquat(panel: HTMLElement, invalidateShadows: () => 
       reach = 1 - step;
     } else {
       player.model.position.copy(standing);
-      player.setMuscleLevel('legs', timing.complete());
+      player.setMuscleLevel('legs', timing.complete(bonusExperience));
       player.pose(0);
       bar.position.copy(rackPosition).sub(model.position);
       resultTime = 3.5;

@@ -14,6 +14,7 @@
         <p id="fullscreen-message" role="status"></p>
       </div>
       <section id="rpg-stats" class="rpg-stats" aria-label="Прогресс персонажа" hidden>
+        <div class="rpg-wallet">Баланс <strong id="rpg-balance"></strong></div>
         <label class="rpg-stat" for="rpg-energy">
           Осталось подходов <span id="rpg-energy-text"></span>
           <progress id="rpg-energy"></progress>
@@ -62,6 +63,19 @@
           <div class="training-marker"></div>
         </div>
       </section>
+      <p id="shop-hint" class="bench-status training-panel" hidden>
+        <span class="desktop-help">E — открыть магазин</span>
+        <span class="touch-help">Нажми «Магазин»</span>
+      </p>
+      <dialog id="shop" aria-labelledby="shop-title">
+        <header>
+          <h2 id="shop-title">Магазин</h2>
+          <strong id="shop-balance" aria-label="Баланс"></strong>
+          <button type="button" id="shop-close" autofocus>Закрыть</button>
+        </header>
+        <ul id="shop-products"></ul>
+        <p id="shop-status" role="status"></p>
+      </dialog>
       <span id="fps-meter" class="fps-meter">— FPS</span>
       <div class="touch-controls" aria-label="Сенсорное управление">
         <div id="touch-stick" aria-label="Ходьба">

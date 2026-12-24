@@ -10,6 +10,7 @@ const TOUCH_SENSITIVITY = 0.00975;
 const walkKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 
 export function createThirdPerson(
+  
   canvas: HTMLCanvasElement, camera: PerspectiveCamera, interior: Box3, obstacles: Box3[],
   invalidateShadows: () => void,
 ) {

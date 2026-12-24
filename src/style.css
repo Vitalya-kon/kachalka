@@ -185,6 +185,107 @@ body.game-expanded {
   pointer-events: none;
 }
 
+.rpg-wallet {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+  font-weight: 650;
+}
+
+.rpg-wallet strong,
+#shop-balance {
+  color: #b6df98;
+}
+
+#shop {
+  box-sizing: border-box;
+  width: min(27rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  border: 1px solid #a47d4d;
+  border-radius: 0.8rem;
+  background: #241e19;
+  color: #ffdfa9;
+  box-shadow: 0 1rem 3rem #0008;
+  font-size: 0.9rem;
+}
+
+#shop::backdrop {
+  background: #100d0abb;
+}
+
+#shop header,
+#shop li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#shop h2 {
+  margin: 0 auto 0 0;
+  font-size: 1.35rem;
+}
+
+#shop-balance {
+  font-size: 1.1rem;
+}
+
+#shop ul {
+  margin: 0.8rem 0;
+  padding: 0;
+}
+
+#shop li {
+  justify-content: space-between;
+  padding: 0.85rem 0;
+  border-top: 1px solid #544234;
+  color: #dfcbb5;
+  font-size: 0.82rem;
+}
+
+#shop li strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #fff0d6;
+  font-size: 0.95rem;
+}
+
+#shop button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #c99455;
+  border-radius: 0.45rem;
+  background: #ebb66e;
+  color: #291d10;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#shop #shop-close {
+  background: transparent;
+  color: inherit;
+}
+
+#shop button:disabled {
+  background: #37392c;
+  border-color: #687151;
+  color: #b6df98;
+  cursor: default;
+}
+
+#shop button:focus-visible {
+  outline: 2px solid #fff0d6;
+  outline-offset: 3px;
+}
+
+#shop-status {
+  margin: 0;
+  color: #dfcbb5;
+  font-size: 0.8rem;
+}
+
 .rpg-stat {
   display: grid;
   grid-template-columns: 1fr auto;

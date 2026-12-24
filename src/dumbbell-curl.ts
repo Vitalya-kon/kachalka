@@ -100,7 +100,7 @@ export function createDumbbellCurl(panel: HTMLElement, invalidateShadows: () => 
     return true;
   }
 
-  function update(seconds: number, player: Player, canTrain = true) {
+  function update(seconds: number, player: Player, canTrain = true, bonusExperience = 0) {
     if (elapsed === null) {
       const nearby = near(player);
       panel.hidden = !nearby;
@@ -128,7 +128,7 @@ export function createDumbbellCurl(panel: HTMLElement, invalidateShadows: () => 
     }
 
     if (time >= FINISH) {
-      player.setMuscleLevel('biceps', timing.complete());
+      player.setMuscleLevel('biceps', timing.complete(bonusExperience));
       player.pose(0);
       resultTime = 3.5;
       elapsed = null;

@@ -57,12 +57,13 @@ export function mountTouchControls(
   container.addEventListener('playmodechange', reset);
   action.addEventListener('click', act);
 
-  let wasTraining = false;
-  return (training: boolean) => {
-    if (wasTraining === training) return;
-    wasTraining = training;
+  let previousAction = 'Старт';
+  return (training: boolean, nearShop: boolean) => {
+    const label = training ? 'Повтор' : nearShop ? 'Магазин' : 'Старт';
+    if (previousAction === label) return;
+    previousAction = label;
     reset();
     stick.hidden = training;
-    action.textContent = training ? 'Повтор' : 'Старт';
+    action.textContent = label;
   };
 }

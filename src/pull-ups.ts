@@ -64,7 +64,7 @@ export function createPullUps(panel: HTMLElement, wallX: number, invalidateShado
     return true;
   }
 
-  function update(seconds: number, player: Player, canTrain = true) {
+  function update(seconds: number, player: Player, canTrain = true, bonusExperience = 0) {
     if (elapsed === null) {
       const nearby = near(player);
       panel.hidden = !nearby;
@@ -77,7 +77,7 @@ export function createPullUps(panel: HTMLElement, wallX: number, invalidateShado
     if (elapsed >= FINISH) {
       player.model.position.copy(standing);
       player.pose(0);
-      player.setMuscleLevel('back', timing.complete());
+      player.setMuscleLevel('back', timing.complete(bonusExperience));
       resultTime = 3.5;
       elapsed = null;
       return;

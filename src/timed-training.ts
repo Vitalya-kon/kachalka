@@ -70,8 +70,8 @@ export function createTimedTraining(panel: HTMLElement, { muscle, storageKey, re
     if (lastHit) successes++;
   }
 
-  function complete() {
-    const earned = 1 + successes;
+  function complete(bonusExperience: number) {
+    const earned = 1 + successes + bonusExperience;
     points = Math.min(points + earned, Number.MAX_SAFE_INTEGER);
     let persisted = true;
     try {

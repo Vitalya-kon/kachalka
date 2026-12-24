@@ -139,7 +139,7 @@ export function createBenchPress(hud: HTMLElement, invalidateShadows: () => void
 
   const heightPosition = new Vector3();
 
-  function update(seconds: number, player: Player, canTrain = true) {
+  function update(seconds: number, player: Player, canTrain = true, bonusExperience = 0) {
     if (elapsed === null) {
       finishMessageTime = Math.max(0, finishMessageTime - seconds);
       if (finishMessageTime > 0) return;
@@ -181,7 +181,7 @@ export function createBenchPress(hud: HTMLElement, invalidateShadows: () => void
     } else {
       player.model.position.copy(exit);
       player.model.rotation.y = exitYaw;
-      player.setMuscleLevel('chest', timing.complete());
+      player.setMuscleLevel('chest', timing.complete(bonusExperience));
       player.pose(0);
       setBar(rackPosition);
       finishMessageTime = 2.8;

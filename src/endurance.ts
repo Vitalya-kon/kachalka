@@ -1,8 +1,12 @@
+import { products, productIds, type Product } from './shop';
+
 const STORAGE_KEY = 'kachalka.endurance';
-const REST_MS = 12_000;
+const BASE_REST_MS = 12_000;
+const BAR_REST_MS = 8_000;
 const LEVEL_THRESHOLDS = [0, 3, 7, 12, 18, 25];
 
 export function createEndurance(panel: HTMLElement) {
+  const balanceText = panel.querySelector<HTMLElement>('#rpg-balance')!;
   const energyText = panel.querySelector<HTMLElement>('#rpg-energy-text')!;
   const energyBar = panel.querySelector<HTMLProgressElement>('#rpg-energy')!;
   const levelText = panel.querySelector<HTMLElement>('#rpg-endurance-text')!;
@@ -13,28 +17,40 @@ export function createEndurance(panel: HTMLElement) {
   let recoverAt = 0;
   let training = false;
   let nextUpdate = 0;
+  let balance = 10;
+  const owned = new Set<Product>();
   const level = () => LEVEL_THRESHOLDS.filter(threshold => completed >= threshold).length;
-  const capacity = () => level() + 1;
+  const capacity = () => level() + 1 + Number(owned.has('protein'));
+  const restMs = () => owned.has('bar') ? BAR_REST_MS : BASE_REST_MS;
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    if (saved?.version === 1 && Array.isArray(saved.owned)) {
+      for (const id of productIds) {
+        if (saved.owned.includes(id)) owned.add(id);
+      }
+      if (Number.isSafeInteger(saved.balance) && saved.balance >= 0) balance = saved.balance;
+    }
     if (Number.isSafeInteger(saved?.completed) && saved.completed >= 0) completed = saved.completed;
     if (Number.isInteger(saved?.energy)) energy = Math.max(0, Math.min(capacity(), saved.energy));
     if (Number.isFinite(saved?.recoverAt)) recoverAt = saved.recoverAt;
   } catch {
     // Keep progress in memory when storage is unavailable.
   }
-  if (energy < capacity() && recoverAt <= 0) recoverAt = Date.now() + REST_MS;
+  if (energy < capacity() && recoverAt <= 0) recoverAt = Date.now() + restMs();
 
   function save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ completed, energy, recoverAt }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 1, completed, energy, recoverAt, balance, owned: [...owned],
+      }));
     } catch {
       // The current session can still continue.
     }
   }
 
   function drawProgress() {
+    balanceText.textContent = `$${balance}`;
     const currentLevel = level();
     const max = capacity();
     energyBar.max = max;
@@ -51,9 +67,9 @@ export function createEndurance(panel: HTMLElement) {
     if (training || now < nextUpdate) return;
     nextUpdate = now + 100;
     if (energy < capacity() && now >= recoverAt) {
-      const restored = 1 + Math.floor((now - recoverAt) / REST_MS);
+      const restored = 1 + Math.floor((now - recoverAt) / restMs());
       energy = Math.min(capacity(), energy + restored);
-      recoverAt = energy < capacity() ? recoverAt + restored * REST_MS : 0;
+      recoverAt = energy < capacity() ? recoverAt + restored * restMs() : 0;
       drawProgress();
       save();
     }
@@ -63,10 +79,27 @@ export function createEndurance(panel: HTMLElement) {
     if (restText.textContent !== message) restText.textContent = message;
   }
 
+  function buy(id: Product) {
+    const price = products[id].price;
+    if (training || owned.has(id) || balance < price) return false;
+    const now = Date.now();
+    nextUpdate = 0;
+    update(now);
+    owned.add(id);
+    balance -= price;
+    if (id === 'protein') energy++;
+    if (id === 'bar' && energy < capacity()) recoverAt -= BASE_REST_MS - BAR_REST_MS;
+    nextUpdate = 0;
+    update(now);
+    drawProgress();
+    save();
+    return true;
+  }
+
   function start() {
     training = true;
     energy--;
-    recoverAt = Date.now() + REST_MS;
+    recoverAt = Date.now() + restMs();
     restText.textContent = 'Идёт подход';
     drawProgress();
     save();
@@ -78,7 +111,7 @@ export function createEndurance(panel: HTMLElement) {
     energy += capacity() - previous;
     training = false;
     nextUpdate = 0;
-    recoverAt = energy < capacity() ? Date.now() + REST_MS : 0;
+    recoverAt = energy < capacity() ? Date.now() + restMs() : 0;
     drawProgress();
     save();
     update(Date.now());
@@ -86,5 +119,11 @@ export function createEndurance(panel: HTMLElement) {
 
   drawProgress();
   update(Date.now());
-  return { start, complete, update, level, get available() { return energy > 0; } };
+  return {
+    start, complete, update, level, buy,
+    owns: (id: Product) => owned.has(id),
+    get balance() { return balance; },
+    get available() { return energy > 0; },
+    get bonusExperience() { return Number(owned.has('creatine')); },
+  };
 }

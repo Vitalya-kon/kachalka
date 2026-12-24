@@ -21,6 +21,7 @@ import { createDumbbellCurl } from './dumbbell-curl';
 import { createBarbellSquat } from './barbell-squat';
 import { createPullUps } from './pull-ups';
 import { createEndurance } from './endurance';
+import { mountShop } from './shop';
 import { mountBackgroundMusic } from './background-music';
 import { mountTouchControls } from './touch-controls';
 
@@ -157,6 +158,27 @@ export function mountBasement(
   const camera = new PerspectiveCamera(55, 1, 0.05, 35);
   const bench = createBenchPress(benchStatus, invalidateShadows);
   const curls = createDumbbellCurl(curlPanel, invalidateShadows);
+  const doorCenterX = curls.model.position.x;
+  const lockerBack = interior.max.x - 0.071;
+  const lockerZ = interior.max.z - 1.15;
+  const locker = new Box3(
+    new Vector3(lockerBack - 0.423, interior.min.y, lockerZ - 0.19),
+    new Vector3(lockerBack, interior.min.y + 1.8, lockerZ + 0.19),
+  );
+  void import('./door-model').then(({ loadDoor, loadElectricalBox, loadLocker }) => {
+    void loadLocker(locker)
+      .then(model => {
+        room.add(model);
+        invalidateShadows();
+      })
+      .catch(error => console.warn('Не удалось загрузить модель шкафчика', error));
+    void loadDoor(interior, doorCenterX)
+      .then(door => room.add(door))
+      .catch(error => console.warn('Не удалось загрузить модель двери', error));
+    void loadElectricalBox(interior, doorCenterX)
+      .then(panel => room.add(panel))
+      .catch(error => console.warn('Не удалось загрузить модель электрощита', error));
+  });
   const squats = createBarbellSquat(squatPanel, invalidateShadows);
   const pullUps = createPullUps(pullUpPanel, interior.min.x + 0.035, invalidateShadows);
   const stations = [squats, curls, pullUps, bench];
@@ -195,7 +217,8 @@ export function mountBasement(
     else if (activeStation()) playWorkoutAudio();
   });
 
-  const player = createThirdPerson(canvas, camera, interior, [squats.bounds, curls.bounds, bench.bounds], invalidateShadows);
+  const obstacles = [squats.bounds, curls.bounds, bench.bounds, locker];
+  const player = createThirdPerson(canvas, camera, interior, obstacles, invalidateShadows);
   player.setEnduranceLevel(endurance.level());
   player.setMuscleLevel('biceps', curls.level());
   player.setMuscleLevel('chest', bench.level());
@@ -203,7 +226,17 @@ export function mountBasement(
   player.setMuscleLevel('back', pullUps.level());
   scene.add(player.model, ...stations.map(station => station.model));
 
-  function startTraining() {
+  const shop = mountShop(container, canvas, endurance);
+  const shopHint = container.querySelector<HTMLElement>('#shop-hint')!;
+  const nearShop = () => locker.distanceToPoint(player.model.position) <= 0.85;
+  let wasNearShop = false;
+
+  function interact() {
+    if (shop.visible) return;
+    if (nearShop()) {
+      shop.open();
+      return;
+    }
     endurance.update(Date.now());
     if (endurance.available && stations.some(station => station.start(player))) {
       endurance.start();
@@ -214,7 +247,7 @@ export function mountBasement(
   const setTouchTraining = mountTouchControls(container, player.setTouchMovement, () => {
     const training = activeStation();
     if (training) training.score();
-    else startTraining();
+    else interact();
   });
 
   canvas.addEventListener('keydown', event => {
@@ -224,7 +257,7 @@ export function mountBasement(
       event.preventDefault();
       if (!event.repeat) training.score();
     } else if (event.code === 'KeyE' && !event.repeat && !training) {
-      startTraining();
+      interact();
     }
   });
 
@@ -267,7 +300,7 @@ export function mountBasement(
     previousTime = time;
     const training = activeStation();
     if (training) {
-      training.update(seconds, player);
+      training.update(seconds, player, true, endurance.bonusExperience);
       if (!training.active) {
         endurance.complete();
         player.setEnduranceLevel(endurance.level());
@@ -277,7 +310,11 @@ export function mountBasement(
       }
       invalidateShadows();
     }
-    player.update(seconds, !training);
+    player.update(seconds, !training && !shop.visible);
+    const nearby = !training && nearShop();
+    if (nearby && !wasNearShop) shop.open();
+    wasNearShop = nearby;
+    shopHint.hidden = !nearby || shop.visible;
     if (!training) {
       endurance.update(Date.now());
       for (const station of stations) station.update(seconds, player, endurance.available);
@@ -286,8 +323,8 @@ export function mountBasement(
     squatPanel.hidden = displayed !== squats;
     curlPanel.hidden = displayed !== curls;
     pullUpPanel.hidden = displayed !== pullUps;
-    benchStatus.hidden = displayed !== bench;
-    setTouchTraining(activeStation() !== undefined);
+    benchStatus.hidden = displayed !== bench || nearby;
+    setTouchTraining(activeStation() !== undefined, nearby);
     training?.frameCamera(camera, player.viewTarget);
     renderer.render(scene, camera);
 
